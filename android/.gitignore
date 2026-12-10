@@ -11,3 +11,4 @@ local.properties
 .agents/
 .codex/
 .aws/
+server/node_modules/

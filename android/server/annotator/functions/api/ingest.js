@@ -85,10 +85,24 @@ export async function onRequest({ request, env }) {
   const key = `ingest/${session}/${timestamp}.jpg`;
   try {
     const object = await env.CR_VIDEOS.put(key, bytes, {
+      // R2 evalúa esta condición de forma atómica al escribir. Nunca sobrescribir.
+      onlyIf: new Headers({ 'If-None-Match': '*' }),
       httpMetadata: { contentType: "image/jpeg" },
       customMetadata: { session, captureTimestamp: timestamp },
     });
-    if (!object) throw new Error("R2 no confirmó la escritura");
+    if (!object) {
+      // No confiar en ETag ni metadatos proporcionados por otros escritores.
+      // Leer solo objetos del tamaño esperado (el JPEG entrante tiene <= 2 MiB).
+      const existing = await env.CR_VIDEOS.get(key);
+      if (!existing || existing.size !== bytes.length) {
+        await existing?.body?.cancel();
+        return json(409, { error: "La clave existe o no se pudo demostrar un reintento idéntico" });
+      }
+      const stored = new Uint8Array(await existing.arrayBuffer());
+      if (stored.length !== bytes.length || !stored.every((value, i) => value === bytes[i])) {
+        return json(409, { error: "La clave ya contiene otro JPEG" });
+      }
+    }
     return json(201, { key });
   } catch {
     return json(502, { error: "No se pudo guardar el JPEG en R2" });
