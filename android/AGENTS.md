@@ -18,6 +18,27 @@ Consulta `../contexto-codex-android-clash-royale.md`, `README.md` y `VERIFICACIO
 
 ## Hecho
 
+- **Comprobación remota posterior, 27/11/2026:** el usuario publicó/configuró
+  `https://cr-ingest.sparkling-breeze-9a81.workers.dev`; `check:remote` terminó
+  correctamente con subida JPEG real, renovación/reintento 201, conflicto 409
+  y credencial inválida 401. Objeto de prueba conservado; clave y hash en
+  `VERIFICACION.md`. Falta inspección directa del objeto en R2 y prueba física.
+  Las referencias históricas inferiores a «sin subidas reales» quedan superadas
+  por este resultado HTTP; no acreditan una prueba completa desde Android.
+
+- **Actualización 27/11/2026:** API independiente `cr-ingest` preparada en
+  `server/worker/index.js`, bundle `server/dist/worker.js`, esbuild fijado y
+  lockfile. Guía del panel en `server/README.md`; plan acordado en
+  `CONTEXTO-SUBIDA-R2.md`. No desplegada, URL pendiente. Usar la URL real en
+  Configuración avanzada del APK actual; no cambiar aún su URL predeterminada.
+- Protección de dataset: toda escritura usa la condición atómica
+  `If-None-Match: *`; reintentos idénticos responden 201 tras comparar bytes,
+  conflictos 409 y errores R2 502, sin sobrescribir. No modificar el anotador,
+  D1, otros Workers ni configuración del bucket. No borrar objetos de prueba.
+- Verificación actual: 67 pruebas Node aprobadas en Pages, Worker fuente,
+  bundle y script remoto simulado. Gradle correcto, 10 pruebas JVM y Lint
+  0 errores/7 avisos (tareas al día). Sigue pendiente la prueba real R2/teléfono.
+
 - Proyecto Kotlin y Gradle Wrapper en `android/`, interfaz en español. Versión actual **1.4**, `versionCode = 5`, paquete `dev.eddux.clashcapture`.
 - AGP 9.1.1, Gradle 9.3.1, Kotlin integrado en AGP, mínimo Android 8/API 26, compile SDK 37 y target SDK 36. Wrapper con comprobación SHA-256 de la distribución.
 - Captura implementada con `MediaProjection`, consentimiento por sesión, servicio en primer plano, parada desde la notificación y liberación de recursos al detener/revocar.
@@ -54,8 +75,8 @@ Consulta `../contexto-codex-android-clash-royale.md`, `README.md` y `VERIFICACIO
 
 ## Pendiente
 
-- Configurar en Cloudflare Pages `INGEST_SIGNING_KEY` y `CR_VIDEOS`, conservando D1, `ADMIN_TOKEN` y las rutas del anotador.
-- **Desplegar las funciones actualizadas** en `cr-annotator`. Se modificó el repositorio local, pero no se realizó despliegue remoto. Comprobar que las dos rutas llegan a las funciones y no al HTML del anotador ni a un middleware con autenticación administrativa.
+- Configurar en el Worker nuevo `cr-ingest` `INGEST_SIGNING_KEY` y `CR_VIDEOS` apuntando al bucket existente; conservar intactos el anotador, D1 y demás recursos.
+- **Desplegar el Worker independiente `cr-ingest`** desde el panel con `server/dist/worker.js`. La entrega actual no despliega el anotador; comprobar las dos rutas del Worker. La integración futura de Pages se revisará por separado.
 - Configurar límites de tráfico para las rutas públicas y una política de consumo/retención en R2 antes de distribuir a gran escala. No se implementaron cuotas por usuario ni acreditación de dispositivo.
 - Completar la prueba física local: consentimiento, Clash Royale abierto, JPEG legibles, intervalos cercanos a 1000 ms, parada desde la notificación, revocación por Android, rotación y conservación de todas las capturas de partida de la sesión. No consta una verificación de estas capturas por el agente.
 - Completar la prueba con Pages/R2: inicio automático sin token manual, subidas confirmadas, JPEG reales de la partida en `cr-videos/ingest/<sesión>/`, cadencia, reintentos tras desconexión, renovación y rechazo de credenciales inválidas sin crear objetos.
@@ -72,7 +93,7 @@ Desde `android/`:
 
 ```sh
 ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
-node --test --test-isolation=none server/tests/ingest.test.mjs
+npm --prefix server test
 ```
 
 En este ordenador se usó `JAVA_HOME=/opt/android-studio/jbr GRADLE_USER_HOME=/tmp/clash-gradle-home` para ejecutar Gradle. APK: `app/build/outputs/apk/debug/app-debug.apk`.
